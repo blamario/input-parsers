@@ -15,7 +15,7 @@
 module Text.Parser.Input (InputParsing(..), InputCharParsing(..), ConsumedInputParsing(..),
                           Lazy(..), Strict(..)) where
 
-import Control.Applicative (Alternative ((<|>), empty))
+import Control.Applicative (Alternative ((<|>), empty), liftA3)
 import Control.Monad (MonadPlus, void)
 import Control.Monad.Trans.Class (lift)
 import Control.Monad.Trans.Identity (IdentityT(..))
@@ -82,6 +82,8 @@ class LookAheadParsing m => InputParsing m where
    getInput :: m (ParserInput m)
    -- | Retrieve the 'Position' reached by the parser in the input source.
    getSourcePos :: m (ParserPosition m)
+   -- | Apply the argument parser and return the result with the positions the parse started and ended at.
+   spanned :: m a -> m (ParserPosition m, a, ParserPosition m)
 
    -- | A parser that accepts any single atomic prefix of the input stream.
    --
@@ -124,6 +126,7 @@ class LookAheadParsing m => InputParsing m where
    default getSourcePos :: (FactorialMonoid (ParserInput m), Functor m, ParserPosition m ~ Down Int)
                         => m (ParserPosition m)
    getSourcePos = fromEnd . Factorial.length <$> getInput
+   spanned p = liftA3 (,,) getSourcePos p getSourcePos
    anyToken = take 1
    default satisfy :: Monad m => (ParserInput m -> Bool) -> m (ParserInput m)
    satisfy predicate = anyToken >>= \x-> if predicate x then pure x else empty
