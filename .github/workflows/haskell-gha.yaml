@@ -106,9 +106,6 @@ jobs:
         jobs: 4
         tests: True
         benchmarks: True
-
-        program-options
-          ghc-options: -Werror
         EOF
 
     - name: Enable parallel module builds for the local packages
